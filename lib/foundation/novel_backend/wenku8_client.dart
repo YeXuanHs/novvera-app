@@ -147,7 +147,7 @@ List<String> parseWenku8NovelContent(String raw) {
 }
 
 // -----------------------------------------------------------------------------
-// v2 envelope crypto (official APK 2.3.0 / versionCode 113)
+// v2 envelope crypto (official APK 2.3.1 / versionCode 114)
 //
 //   body = 01 00 c9 <chan> 00 || IV(12) || sboxLayer(AES-256-GCM(IN))
 //
@@ -521,7 +521,7 @@ Uint8List _wkSeal(
   String plain, {
   Uint8List? iv,
   int padLen = 64,
-  int ver = 113,
+  int ver = 114,
   int chan = 2,
   int? nowMs,
 }) {
