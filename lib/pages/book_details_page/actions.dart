@@ -313,7 +313,9 @@ abstract mixin class _BookPageActions {
       return;
     }
 
-    final volumes = _novelDownloadVolumes(book.chapters!);
+    final localBook = LocalManager().find(book.id, book.bookType);
+    final downloadedIds = localBook?.downloadedChapters.toSet() ?? <String>{};
+    final volumes = _novelDownloadVolumes(book.chapters!, downloadedIds);
     List<_NovelChapterPick>? selected;
     await showSideBar(
       App.rootContext,
@@ -337,7 +339,10 @@ abstract mixin class _BookPageActions {
     update();
   }
 
-  List<_NovelDownloadVolume> _novelDownloadVolumes(BookChapters chapters) {
+  List<_NovelDownloadVolume> _novelDownloadVolumes(
+    BookChapters chapters,
+    Set<String> downloadedIds,
+  ) {
     if (chapters.isGrouped) {
       return [
         for (final g in chapters.groups)
@@ -345,7 +350,12 @@ abstract mixin class _BookPageActions {
             name: g,
             chapters: [
               for (final e in chapters.getGroup(g).entries)
-                _NovelChapterPick(volume: g, id: e.key, title: e.value),
+                _NovelChapterPick(
+                  volume: g,
+                  id: e.key,
+                  title: e.value,
+                  downloaded: downloadedIds.contains(e.key),
+                ),
             ],
           ),
       ];
@@ -360,6 +370,7 @@ abstract mixin class _BookPageActions {
               volume: vol,
               id: chapters.ids.elementAt(i),
               title: chapters.titles.elementAt(i),
+              downloaded: downloadedIds.contains(chapters.ids.elementAt(i)),
             ),
         ],
       ),

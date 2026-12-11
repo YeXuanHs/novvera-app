@@ -431,7 +431,7 @@ class _BookPageState extends LoadingState<BookPage, BookDetails>
                   onPressed: read,
                   iconColor: context.useTextColor(Colors.orange),
                 ),
-              if (!isMobile && !isDownloaded)
+              if (!isMobile)
                 _ActionButton(
                   icon: const Icon(Icons.download),
                   text: 'Download'.tl,
@@ -918,10 +918,12 @@ class _NovelChapterPick {
     required this.volume,
     required this.id,
     required this.title,
+    this.downloaded = false,
   });
   final String volume;
   final String id;
   final String title;
+  final bool downloaded;
 }
 
 class _NovelDownloadVolume {
@@ -950,7 +952,11 @@ class _SelectNovelEpubDownloadState extends State<_SelectNovelEpubDownload> {
   @override
   void initState() {
     super.initState();
-    selectedIds = {};
+    // 已下载的章节预选，但不可取消（见 onChanged 的下载的判断）。
+    selectedIds = {
+      for (final c in _allChapters)
+        if (c.downloaded) c.id,
+    };
   }
 
   Iterable<_NovelChapterPick> get _allChapters sync* {
@@ -960,23 +966,25 @@ class _SelectNovelEpubDownloadState extends State<_SelectNovelEpubDownload> {
   }
 
   bool _volumeFullySelected(_NovelDownloadVolume vol) {
-    if (vol.chapters.isEmpty) return false;
-    return vol.chapters.every((c) => selectedIds.contains(c.id));
+    final pending = vol.chapters.where((c) => !c.downloaded).toList();
+    if (pending.isEmpty) return true;
+    return pending.every((c) => selectedIds.contains(c.id));
   }
 
   bool _volumePartiallySelected(_NovelDownloadVolume vol) {
-    final n = vol.chapters.where((c) => selectedIds.contains(c.id)).length;
-    return n > 0 && n < vol.chapters.length;
+    final pending = vol.chapters.where((c) => !c.downloaded).toList();
+    if (pending.isEmpty) return false;
+    final n = pending.where((c) => selectedIds.contains(c.id)).length;
+    return n > 0 && n < pending.length;
   }
 
   void _toggleVolume(_NovelDownloadVolume vol, bool? checked) {
     setState(() {
-      if (checked == true) {
-        for (final c in vol.chapters) {
+      for (final c in vol.chapters) {
+        if (c.downloaded) continue;
+        if (checked == true) {
           selectedIds.add(c.id);
-        }
-      } else {
-        for (final c in vol.chapters) {
+        } else {
           selectedIds.remove(c.id);
         }
       }
@@ -987,8 +995,13 @@ class _SelectNovelEpubDownloadState extends State<_SelectNovelEpubDownload> {
     final map = {for (final c in _allChapters) c.id: c};
     return [
       for (final c in _allChapters)
-        if (selectedIds.contains(c.id)) map[c.id]!,
+        if (selectedIds.contains(c.id) && !c.downloaded) map[c.id]!,
     ];
+  }
+
+  /// 所有「未下载」章节，用于 Download All。
+  List<_NovelChapterPick> _allUndownloaded() {
+    return [for (final c in _allChapters) if (!c.downloaded) c];
   }
 
   @override
@@ -1033,17 +1046,33 @@ class _SelectNovelEpubDownloadState extends State<_SelectNovelEpubDownload> {
                           left: 36,
                           right: 16,
                         ),
-                        title: Text(chap.title),
+                        title: Text(
+                          chap.title,
+                          style: chap.downloaded
+                              ? TextStyle(
+                                  color: context.colorScheme.outline,
+                                )
+                              : null,
+                        ),
+                        secondary: chap.downloaded
+                            ? Icon(
+                                Icons.check_circle,
+                                size: 20,
+                                color: context.colorScheme.primary,
+                              )
+                            : null,
                         value: selectedIds.contains(chap.id),
-                        onChanged: (v) {
-                          setState(() {
-                            if (v == true) {
-                              selectedIds.add(chap.id);
-                            } else {
-                              selectedIds.remove(chap.id);
-                            }
-                          });
-                        },
+                        onChanged: chap.downloaded
+                            ? null
+                            : (v) {
+                                setState(() {
+                                  if (v == true) {
+                                    selectedIds.add(chap.id);
+                                  } else {
+                                    selectedIds.remove(chap.id);
+                                  }
+                                });
+                              },
                       ),
                   ],
                 );
@@ -1063,7 +1092,7 @@ class _SelectNovelEpubDownloadState extends State<_SelectNovelEpubDownload> {
                 Expanded(
                   child: TextButton(
                     onPressed: () {
-                      widget.onConfirm(_allChapters.toList());
+                      widget.onConfirm(_allUndownloaded());
                       context.pop();
                     },
                     child: Text("Download All".tl),
@@ -1072,7 +1101,7 @@ class _SelectNovelEpubDownloadState extends State<_SelectNovelEpubDownload> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: FilledButton(
-                    onPressed: selectedIds.isEmpty
+                    onPressed: _selectedPicks().isEmpty
                         ? null
                         : () {
                             widget.onConfirm(_selectedPicks());
