@@ -5,6 +5,7 @@ import 'package:novvera/foundation/app.dart';
 import 'package:novvera/foundation/appdata.dart';
 import 'package:novvera/foundation/log.dart';
 import 'package:novvera/network/cookie_jar.dart';
+import 'package:novvera/utils/translations.dart';
 import 'package:novvera/pages/webview.dart';
 
 /// 打开可见 WebView 让用户完成「搜索验证」（4 位图片验证码）。

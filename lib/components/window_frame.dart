@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:novvera/foundation/app.dart';
 import 'package:novvera/foundation/book_source/book_source.dart';
 import 'package:novvera/foundation/consts.dart';
+import 'package:novvera/utils/translations.dart';
 import 'package:window_manager/window_manager.dart';
 
 const _kTitleBarHeight = 36.0;
