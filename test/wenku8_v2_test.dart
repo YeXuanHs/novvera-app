@@ -8,9 +8,9 @@ String _hex(List<int> b) =>
 
 void main() {
   test('v2 envelope matches the reference vector', () {
-    // Vector produced by the Python reference implementation, which was
-    // verified end-to-end against the live API (HTTP 200). Pinning the IV and
-    // the timestamp and using padLen 0 makes the whole envelope deterministic.
+    // Vector produced by the Python reference implementation (ver=114,
+    // official APK 2.3.1), verified end-to-end against the live API (HTTP 200).
+    // Pinning the IV and the timestamp with padLen 0 makes it deterministic.
     final iv = Uint8List.fromList(List<int>.generate(12, (i) => i));
     final env = debugSealV2(
       'action=novellist&sort=lastupdate&page=1&t=0',
@@ -24,10 +24,10 @@ void main() {
       _hex(env),
       '0100c90200'
       '000102030405060708090a0b'
-      '90add956980c18427dee7cf8ed1bb1177c078280653a833c31eb0d10260cf653'
+      '90add989980c18427dee7cf8ed1bb1177c078280653a833c31eb0d10260cf653'
       'f0e7a75baff7c3e5ea14ee69430498302d0bcba3b5904e313f50d279e58a8ecc'
-      '3529ffc0ae4ba01def7bb30562d4ec6899177bf98a892ad206d42c45ac23016e'
-      'c90f83f28228508b656e2cf5b8',
+      '3529ffc0ae4ba01def7bb30562d4ec6899177bf98a489661d00366a555335742'
+      'da88aea11928508b656e2cf5b8',
     );
   });
 
