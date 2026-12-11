@@ -27,7 +27,7 @@ Future<bool> passLinovelibSearchCaptcha({
       MaterialPageRoute<void>(
         builder: (pageCtx) => Scaffold(
           appBar: AppBar(
-            title: const Text('完成搜索验证'),
+            title: Text('完成搜索验证'.tl),
             actions: [
               IconButton(
                 icon: const Icon(Icons.close),

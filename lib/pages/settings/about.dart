@@ -73,7 +73,7 @@ class _AboutSettingsState extends State<AboutSettings> {
           settingKey: "tryAutoUpdate",
         ).toSliver(),
         ListTile(
-          title: const Text("Github"),
+          title: Text("Github".tl),
           trailing: const Icon(Icons.open_in_new),
           onTap: () {
             launchUrlString(appRepoUrl);

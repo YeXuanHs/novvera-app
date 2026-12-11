@@ -303,7 +303,7 @@ class _ComicImageState extends State<BookImage> with WidgetsBindingObserver {
                 });
                 _resolveImage();
               },
-              child: Text('插图加载失败 · 重试'),
+              child: Text('插图加载失败 · 重试'.tl),
             ),
           ),
         );

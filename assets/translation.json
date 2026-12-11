@@ -597,7 +597,17 @@
     "No image on this page": "这页没有图片",
     "Favorite Num Compare Book Pages": "收藏率（收藏数/总页数）",
     "Chapter": "章节",
-    "Text Length Greater Than": "字数大于"
+    "Text Length Greater Than": "字数大于",
+    "完成搜索验证": "完成搜索验证",
+    "插图加载失败 · 重试": "插图加载失败 · 重试",
+    "（本章无内容）": "（本章无内容）",
+    "Empty Page": "空页面",
+    "Github": "Github",
+    "Rating": "评分",
+    "Run": "运行",
+    "Failed to open folder: @e": "打开文件夹失败：@e",
+    "Invalid url config": "无效的 URL 配置",
+    "No Image": "无图片"
   },
   "zh_TW": {
     "Home": "首頁",
@@ -1197,6 +1207,16 @@
     "No image on this page": "這頁沒有圖片",
     "Favorite Num Compare Book Pages": "收藏率（收藏數/總頁數）",
     "Chapter": "章節",
-    "Text Length Greater Than": "字數大於"
+    "Text Length Greater Than": "字數大於",
+    "完成搜索验证": "完成搜尋驗證",
+    "插图加载失败 · 重试": "插圖載入失敗 · 重試",
+    "（本章无内容）": "（本章無內容）",
+    "Empty Page": "空頁面",
+    "Github": "Github",
+    "Rating": "評分",
+    "Run": "執行",
+    "Failed to open folder: @e": "開啟資料夾失敗：@e",
+    "Invalid url config": "無效的 URL 設定",
+    "No Image": "無圖片"
   }
 }

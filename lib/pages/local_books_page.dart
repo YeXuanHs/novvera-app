@@ -1002,7 +1002,9 @@ Future<void> openBookFolder(LocalBook book) async {
     Log.error("Open Folder", "Failed to open book folder: $e", s);
     // Show error message to user
     if (App.rootContext.mounted) {
-      App.rootContext.showMessage(message: "Failed to open folder: $e");
+      App.rootContext.showMessage(
+        message: "Failed to open folder: @e".tlParams({'e': e}),
+      );
     }
   }
 }

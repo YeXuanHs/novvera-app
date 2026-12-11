@@ -144,9 +144,9 @@ class _WindowFrameState extends State<WindowFrame> {
                           ),
                         ),
                         if (kDebugMode)
-                          const TextButton(
+                          TextButton(
                             onPressed: debug,
-                            child: Text('Debug'),
+                            child: Text('Debug'.tl),
                           ),
                         if (!App.isMacOS)
                           _WindowButtons(
