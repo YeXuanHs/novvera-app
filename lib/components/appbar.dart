@@ -308,6 +308,8 @@ class _AppTabBarState extends State<AppTabBar> {
 
   var offsets = <double>[];
 
+  bool _didInitialScroll = false;
+
   @override
   void initState() {
     keys = widget.tabs.map((e) => GlobalKey()).toList();
@@ -370,6 +372,16 @@ class _AppTabBarState extends State<AppTabBar> {
   void _tabLayoutCallback(List<double> offsets, double itemHeight) {
     painter!.update(offsets, itemHeight);
     this.offsets = offsets;
+    // 首次布局完成后把初始选中的 tab 滚到可见区域（如阅读页章节抽屉
+    // 打开时直接定位到当前卷，避免从第一卷开始翻）。
+    if (!_didInitialScroll && offsets.length > _controller.index + 1) {
+      _didInitialScroll = true;
+      final i = _controller.index;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        updateScrollOffset(i);
+      });
+    }
   }
 
   Widget buildTabBar(BuildContext context, Widget? _) {
@@ -427,8 +439,9 @@ class _AppTabBarState extends State<AppTabBar> {
 
   void updateScrollOffset(int i) {
     // try to scroll to center the tab
-    final RenderBox tabBarBox =
-        tabBarKey.currentContext!.findRenderObject() as RenderBox;
+    final ctx = tabBarKey.currentContext;
+    if (ctx == null || i + 1 >= offsets.length) return;
+    final RenderBox tabBarBox = ctx.findRenderObject() as RenderBox;
     final double tabLeft = offsets[i];
     final double tabRight = offsets[i + 1];
     final double tabWidth = tabRight - tabLeft;
