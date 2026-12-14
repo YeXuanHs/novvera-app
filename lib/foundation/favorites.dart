@@ -162,6 +162,7 @@ class FavoriteItemWithFolderInfo extends FavoriteItem {
 }
 
 class FavoriteItemWithUpdateInfo extends FavoriteItem {
+  @override
   String? updateTime;
 
   DateTime? lastCheckTime;

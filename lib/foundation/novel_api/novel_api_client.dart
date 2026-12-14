@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
 import 'package:novvera/foundation/log.dart';
 import 'package:novvera/generated/app_meta.dart' show kRelayBaseUrl;
 import 'package:novvera/network/app_dio.dart';

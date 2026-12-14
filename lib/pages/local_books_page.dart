@@ -743,7 +743,7 @@ class _LocalBooksPageState extends State<LocalBooksPage> {
             ? '${sanitizeFileName(books.first.title, maxLength: 100)}.zip'
             : 'books_${DateTime.now().millisecondsSinceEpoch}.zip';
         final zipPath = FilePath.join(App.cachePath, zipName);
-        await File(zipPath).writeAsBytes(zipBytes!);
+        await File(zipPath).writeAsBytes(zipBytes);
         await saveFile(file: File(zipPath), filename: zipName);
         File(zipPath).deleteIgnoreError();
       }
@@ -834,7 +834,7 @@ class _LocalBooksPageState extends State<LocalBooksPage> {
             ? '${sanitizeFileName(books.first.title, maxLength: 100)}.zip'
             : 'books_${DateTime.now().millisecondsSinceEpoch}.zip';
         final zipPath = FilePath.join(App.cachePath, zipName);
-        await File(zipPath).writeAsBytes(zipBytes!);
+        await File(zipPath).writeAsBytes(zipBytes);
         await saveFile(file: File(zipPath), filename: zipName);
         File(zipPath).deleteIgnoreError();
       }

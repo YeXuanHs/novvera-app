@@ -13,7 +13,7 @@ import 'package:novvera/foundation/log.dart';
 /// identifiers rather than stored locally (an appdata file would be wiped on
 /// reinstall and a fresh token would inflate the count).
 ///
-/// Recipe: SHA-256("<salt>|<platform>|<hardware id>") -> hex.
+/// Recipe: SHA-256(`<salt>|<platform>|<hardware id>`) -> hex.
 /// The salt is baked into the binary and keeps tokens from being forged from
 /// bare device ids by a third party.
 class DeviceToken {

@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:novvera/foundation/appdata.dart';
 import 'package:novvera/foundation/device_token.dart';
 import 'package:novvera/foundation/log.dart';

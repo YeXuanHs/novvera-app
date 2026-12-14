@@ -422,7 +422,7 @@ class _LocalFavoritesPageState extends State<_LocalFavoritesPage> {
                             return _ReorderBooksPage(
                               widget.folder,
                               (comics) {
-                                this.books = comics;
+                                books = comics;
                               },
                             );
                           },

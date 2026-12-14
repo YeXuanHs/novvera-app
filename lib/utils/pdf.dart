@@ -8,7 +8,6 @@ import 'package:novvera/foundation/app.dart';
 import 'package:novvera/foundation/local.dart';
 import 'package:novvera/utils/image.dart';
 import 'package:novvera/utils/io.dart';
-import 'package:zip_flutter/zip_flutter.dart';
 
 typedef DecodeImage = Future<Image> Function(Uint8List data);
 
@@ -828,7 +827,7 @@ class NovelPdfGenerator {
             final gid = cmap[rune] ?? 0;
             hex.write(gid.toRadixString(16).padLeft(4, '0'));
           }
-          contentStream.writeln('<${hex}> Tj');
+          contentStream.writeln('<$hex> Tj');
         } else if (elem is _PdfImageElement) {
           contentStream.writeln('ET');
           contentStream.writeln('q');
