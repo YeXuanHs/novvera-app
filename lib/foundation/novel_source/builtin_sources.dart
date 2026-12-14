@@ -1,11 +1,25 @@
 import 'package:novvera/foundation/appdata.dart';
 import 'package:novvera/foundation/book_source/book_source.dart';
 import 'package:novvera/foundation/consts.dart';
+import 'package:novvera/generated/app_meta.dart' show kRelayBaseUrl;
 import 'package:novvera/foundation/novel_api/novel_api_client.dart';
 import 'package:novvera/foundation/novel_backend/novel_http.dart';
 import 'package:novvera/foundation/novel_source/novel_page_cache.dart';
 import 'package:novvera/foundation/novel_source/novel_paginator.dart';
 import 'package:novvera/foundation/res.dart';
+
+
+/// The relay hands back cover URLs that already point at its own /img/ proxy.
+/// Those must be used verbatim — upgrading them to https would break the
+/// connection whenever the relay itself is served over plain HTTP (the local
+/// setup is http://127.0.0.1:8080). Only foreign http:// links get upgraded.
+String _relayAwareHttps(String url) {
+  if (url.isEmpty) return url;
+  if (kRelayBaseUrl.isNotEmpty && url.startsWith(kRelayBaseUrl)) {
+    return url;
+  }
+  return preferHttps(url);
+}
 
 const kNovelSourceKeys = {'wenku8', 'linovelib', 'huanmeng'};
 
@@ -291,11 +305,8 @@ Book _itemToBook(Map<String, dynamic> item, String sourceKey) {
   final aid = '${item['aid'] ?? ''}';
   final title = (item['name'] ?? item['title'] ?? '').toString();
   // The relay resolves covers server-side and hands back a directly loadable
-  // URL for every source, so trust it verbatim (https upgrade only).
-  var cover = (item['cover'] ?? '').toString().trim();
-  if (cover.startsWith('http://')) {
-    cover = preferHttps(cover);
-  }
+  // URL for every source, so trust it verbatim (foreign http links upgraded).
+  var cover = _relayAwareHttps((item['cover'] ?? '').toString().trim());
   var author = (item['author_raw'] ?? '').toString().trim();
   if (author.isEmpty) {
     author = (item['author'] ?? '').toString().trim();
@@ -457,11 +468,8 @@ Future<Res<BookDetails>> _loadBookInfo(String source, String id) async {
     );
 
     final title = (info['name'] ?? catalog['title'] ?? '').toString();
-    // Relay-resolved cover; use it as-is (https upgrade only).
-    var cover = (info['cover'] ?? '').toString().trim();
-    if (cover.startsWith('http://')) {
-      cover = preferHttps(cover);
-    }
+    // Relay-resolved cover; use it as-is (foreign http links upgraded).
+    var cover = _relayAwareHttps((info['cover'] ?? '').toString().trim());
     final authorRaw = (info['author_raw'] ?? '').toString();
     var intro = (info['intro'] ?? '').toString().trim();
     if (intro.isEmpty) {

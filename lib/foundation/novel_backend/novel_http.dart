@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:fast_gbk/fast_gbk.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
+import 'package:novvera/generated/app_meta.dart' show kRelayBaseUrl;
 
 String cleanText(String? s) {
   if (s == null) return '';
@@ -40,7 +41,12 @@ String preferHttps(String url) {
 /// pic.777743.xyz (path drops the `/pictures/` prefix). Resolve eagerly so
 /// image downloads do not depend on redirect-following.
 String normalizeNovelImageUrl(String url) {
-  var u = preferHttps(url.trim());
+  var u = url.trim();
+  // Relay-served illustration URLs already carry the correct scheme (plain
+  // HTTP on the local setup) — upgrading them breaks the connection.
+  if (kRelayBaseUrl.isEmpty || !u.startsWith(kRelayBaseUrl)) {
+    u = preferHttps(u);
+  }
   if (u.isEmpty) return u;
   final pic = RegExp(
     r'^https://pic\.wenku8\.com/pictures/(.+)$',
