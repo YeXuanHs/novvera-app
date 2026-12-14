@@ -2,7 +2,6 @@ import 'package:novvera/foundation/appdata.dart';
 import 'package:novvera/foundation/book_source/book_source.dart';
 import 'package:novvera/foundation/consts.dart';
 import 'package:novvera/foundation/novel_api/novel_api_client.dart';
-import 'package:novvera/foundation/novel_backend/novel_http.dart';
 import 'package:novvera/foundation/novel_source/novel_page_cache.dart';
 import 'package:novvera/foundation/novel_source/novel_paginator.dart';
 import 'package:novvera/foundation/res.dart';
@@ -268,10 +267,9 @@ Map<String, dynamic> _imageLoadingConfig(String sourceKey, String imageKey) {
     'huanmeng' => 'https://www.huanmengacg.com/',
     _ => 'https://www.linovelib.com/',
   };
-  // Preserve custom cover schemes; only normalize http(s) novel images.
-  final url = imageKey.startsWith('novvera://')
-      ? imageKey
-      : normalizeNovelImageUrl(imageKey);
+  // Relay-served URLs (and custom cover schemes) are used verbatim: the
+  // scheme they came with is the one the host actually answers on.
+  final url = imageKey;
   final ua = appdata.implicitData['ua'];
   // Linovelib covers / HTML must use Playwright MCP desktop Chrome UA.
   final effectiveUa = sourceKey == 'linovelib'
@@ -557,7 +555,6 @@ List<String> buildNovelReaderPages({
   final blocks = parseNovelBlocks(
     content,
     trailingImages: trailingImages
-        .map(normalizeNovelImageUrl)
         .where((e) =>
             e.startsWith('http') ||
             e.startsWith('file://') ||
@@ -567,7 +564,7 @@ List<String> buildNovelReaderPages({
   final normalized = <NovelBlock>[];
   for (final b in blocks) {
     if (b is NovelImageBlock) {
-      final url = normalizeNovelImageUrl(b.url);
+      final url = b.url;
       if (url.startsWith('http') ||
           url.startsWith('file://') ||
           url.startsWith('/')) {

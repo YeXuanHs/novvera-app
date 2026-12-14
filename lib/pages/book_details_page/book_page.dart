@@ -19,7 +19,6 @@ import 'package:novvera/foundation/image_provider/cached_image.dart';
 import 'package:novvera/foundation/local.dart';
 import 'package:novvera/foundation/res.dart';
 import 'package:novvera/foundation/log.dart';
-import 'package:novvera/foundation/novel_backend/novel_http.dart';
 import 'package:novvera/foundation/novel_source/builtin_sources.dart';
 import 'package:novvera/foundation/novel_source/novel_paginator.dart';
 import 'package:novvera/network/download.dart';

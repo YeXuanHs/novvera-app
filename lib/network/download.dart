@@ -11,7 +11,6 @@ import 'package:novvera/foundation/book_source/book_source.dart';
 import 'package:novvera/foundation/book_type.dart';
 import 'package:novvera/foundation/local.dart';
 import 'package:novvera/foundation/log.dart';
-import 'package:novvera/foundation/novel_backend/novel_http.dart';
 import 'package:novvera/foundation/novel_source/builtin_sources.dart';
 import 'package:novvera/foundation/res.dart';
 import 'package:novvera/network/images.dart';
@@ -1167,7 +1166,7 @@ class NovelDownloadTask extends DownloadTask with _TransferSpeedMixin {
     var imgIndex = 0;
 
     Future<String?> saveImage(String url) async {
-      final normalized = normalizeNovelImageUrl(url);
+      final normalized = url;
       if (!normalized.startsWith('http')) return null;
       if (urlToLocal.containsKey(normalized)) return urlToLocal[normalized];
       try {
@@ -1210,11 +1209,11 @@ class NovelDownloadTask extends DownloadTask with _TransferSpeedMixin {
     for (final line in content.split('\n')) {
       final t = line.trim();
       if (t.startsWith('http://') || t.startsWith('https://')) {
-        allUrls.add(normalizeNovelImageUrl(t));
+        allUrls.add(t);
       }
     }
     for (final u in trailing) {
-      allUrls.add(normalizeNovelImageUrl(u));
+      allUrls.add(u);
     }
 
     // 本章插图也按线程数并发拉取。
@@ -1239,7 +1238,7 @@ class NovelDownloadTask extends DownloadTask with _TransferSpeedMixin {
     content = content.split('\n').map((line) {
       final t = line.trim();
       if (t.startsWith('http://') || t.startsWith('https://')) {
-        final local = urlToLocal[normalizeNovelImageUrl(t)];
+        final local = urlToLocal[t];
         return local ?? line;
       }
       return line;
