@@ -619,3 +619,22 @@ Future<Res<List<String>>> _loadChapterPages(
     return Res.error(e.toString());
   }
 }
+
+/// Infer max page when the pager is missing.
+/// Never use "current+1 forever" — that makes 1/2 → 2/3 → 3/4 endless UI.
+///
+/// When [parsed] is set, always prefer it. Soft `page+1` is only for a single
+/// source with a full page and no pager.
+int inferMaxPage(int page, int itemCount, {int fullPageSize = 10, int? parsed}) {
+  if (parsed != null && parsed >= 1) {
+    return parsed < page ? page : parsed;
+  }
+  if (itemCount <= 0) {
+    return page <= 1 ? 1 : page - 1;
+  }
+  // Short page ⇒ last page. Full page ⇒ allow one more probe only.
+  if (itemCount < fullPageSize) {
+    return page;
+  }
+  return page + 1;
+}
