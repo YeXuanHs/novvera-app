@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import IOKit
 
 @main
 class AppDelegate: FlutterAppDelegate {
@@ -12,6 +13,8 @@ class AppDelegate: FlutterAppDelegate {
 
       methodChannel.setMethodCallHandler { (call, result) in
         switch call.method {
+        case "getDeviceId":
+            result(self.deviceId())
         case "getProxy":
             if let proxySettings = CFNetworkCopySystemProxySettings()?.takeUnretainedValue() as NSDictionary? {
                 if let httpProxy = proxySettings[kCFNetworkProxiesHTTPProxy] as? String,
@@ -87,5 +90,15 @@ class AppDelegate: FlutterAppDelegate {
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
     return true
+  }
+
+  /// Hardware UUID via IOKit; stable across reinstalls of the app.
+  func deviceId() -> String {
+    let service = IOServiceGetMatchingService(kIOMasterPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
+    defer { IOObjectRelease(service) }
+    if let uuid = IORegistryEntryCreateCFProperty(service, "IOPlatformUUID" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? String {
+      return uuid
+    }
+    return ""
   }
 }

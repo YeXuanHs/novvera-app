@@ -29,6 +29,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugins.GeneratedPluginRegistrant
+import android.provider.Settings
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.atomic.AtomicInteger
@@ -110,6 +111,16 @@ class MainActivity : FlutterFragmentActivity() {
             "novvera/method_channel"
         ).setMethodCallHandler { call, res ->
             when (call.method) {
+                "getDeviceId" -> {
+                    // Settings.Secure.ANDROID_ID is stable across reinstalls on
+                    // the same device (per app signing key + user).
+                    val id = try {
+                        Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
+                    } catch (e: Exception) {
+                        null
+                    }
+                    res.success(id ?: "")
+                }
                 "getProxy" -> res.success(getProxy())
                 "getSupportedAbis" -> res.success(Build.SUPPORTED_ABIS.toList())
                 "setScreenOn" -> {

@@ -6,6 +6,8 @@
 #endif
 
 #include <iostream>
+#include <fstream>
+#include <string>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -13,9 +15,30 @@ struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
   FlMethodChannel* clipboard_channel;
+  FlMethodChannel* method_channel;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+
+// /etc/machine-id is stable across reinstalls of the app and unique per OS
+// install. Falls back to /var/lib/dbus/machine-id on older distros.
+static void handle_method_call(FlMethodChannel* channel, FlMethodCall* call, gpointer user_data) {
+  if (strcmp(fl_method_call_get_name(call), "getDeviceId") == 0) {
+    std::string id;
+    const char* paths[] = {"/etc/machine-id", "/var/lib/dbus/machine-id"};
+    for (const char* path : paths) {
+      std::ifstream f(path);
+      if (f.good()) {
+        std::getline(f, id);
+        break;
+      }
+    }
+    fl_method_call_respond_success(call, fl_value_new_string(id.c_str()), nullptr);
+    return;
+  }
+  fl_method_call_respond_not_implemented(call, nullptr);
+}
 
 static void handle_clipboard_call(FlMethodChannel* channel, FlMethodCall* call, gpointer user_data) {
   if (strcmp(fl_method_call_get_name(call), "writeImageToClipboard") == 0) {
@@ -102,6 +125,12 @@ static void my_application_activate(GApplication* application) {
     "venera/clipboard", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
     self->clipboard_channel, handle_clipboard_call, self, nullptr);
+
+  self->method_channel = fl_method_channel_new(
+    fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+    "novvera/method_channel", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+    self->method_channel, handle_method_call, self, nullptr);
 
   gtk_widget_hide(GTK_WIDGET(window));
 

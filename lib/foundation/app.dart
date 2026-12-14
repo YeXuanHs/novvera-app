@@ -8,12 +8,15 @@ import 'package:novvera/foundation/history.dart';
 import 'appdata.dart';
 import 'favorites.dart';
 import 'local.dart';
+import 'package:novvera/generated/app_meta.dart' show kAppVersion;
 
 export "widget_utils.dart";
 export "context.dart";
 
 class _App {
-  final version = "1.5.1";
+  /// Baked in at build time from publish/version.json (see tool/gen_app_meta.py).
+  /// Do not edit here — change version.json and rebuild.
+  final version = kAppVersion;
 
   bool get isAndroid => Platform.isAndroid;
 

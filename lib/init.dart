@@ -9,6 +9,7 @@ import 'package:novvera/foundation/app.dart';
 import 'package:novvera/foundation/cache_manager.dart';
 import 'package:novvera/foundation/book_source/book_source.dart';
 import 'package:novvera/foundation/js_engine.dart';
+import 'package:novvera/foundation/install_report.dart';
 import 'package:novvera/foundation/log.dart';
 import 'package:novvera/foundation/novel_api/novel_api_client.dart';
 import 'package:novvera/network/cookie_jar.dart';
@@ -44,6 +45,9 @@ Future<void> init() async {
   // 会话热身会打网络（linovelib 首页 + search_guard，可能几十秒），放后台跑，
   // 不要挡住首屏；真正用到章节前它自然完成。
   unawaited(NovelApiClient.instance.init().wait());
+  // One-time device install report (deduped server-side by hardware token).
+  // Runs in the background and stays silent on failure.
+  unawaited(InstallReport.reportIfNeeded());
   try {
     var futures = [
       App.initComponents(),

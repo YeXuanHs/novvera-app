@@ -23,7 +23,11 @@ import Foundation // 添加此行
 
     let methodChannel = FlutterMethodChannel(name: "novvera/method_channel", binaryMessenger: controller.binaryMessenger)
     methodChannel.setMethodCallHandler { (call, result) in
-      if call.method == "getProxy" {
+      if call.method == "getDeviceId" {
+        // identifierForVendor is stable across reinstalls of this app by the
+        // same vendor (it resets only when every app from the vendor is gone).
+        result(UIDevice.current.identifierForVendor?.uuidString ?? "")
+      } else if call.method == "getProxy" {
         if let proxySettings = CFNetworkCopySystemProxySettings()?.takeUnretainedValue() as NSDictionary?,
           let dict = proxySettings.object(forKey: kCFNetworkProxiesHTTPProxy) as? NSDictionary,
           let host = dict.object(forKey: kCFNetworkProxiesHTTPProxy) as? String,

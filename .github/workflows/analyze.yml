@@ -23,6 +23,8 @@ jobs:
           architecture: x64
           cache: true
       - run: flutter pub get
+      - name: Generate app metadata from version.json
+        run: dart run tool/gen_app_meta.dart
       - name: flutter analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: flutter test

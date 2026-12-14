@@ -35,6 +35,8 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Generate app metadata from version.json
+        run: dart run tool/gen_app_meta.dart
       - name: Build Windows release
         shell: pwsh
         env:
