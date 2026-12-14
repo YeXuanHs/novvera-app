@@ -21,6 +21,32 @@ std::atomic<bool> mainThreadAlive(true);
 std::atomic<std::chrono::steady_clock::time_point> lastHeartbeat(std::chrono::steady_clock::now());
 std::thread* monitorThread = nullptr;
 
+// Reads the Windows MachineGuid: stable across reinstalls of the app, unique
+// per OS install. Used as the hardware component of the device install token.
+static std::string getDeviceId() {
+  HKEY hKey = nullptr;
+  const wchar_t* subKey = L"SOFTWARE\\Microsoft\\Cryptography";
+  if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, subKey, 0, KEY_READ | KEY_WOW64_64KEY, &hKey) != ERROR_SUCCESS) {
+    return "";
+  }
+  wchar_t buf[256];
+  DWORD size = sizeof(buf);
+  DWORD type = 0;
+  std::string result;
+  if (RegQueryValueExW(hKey, L"MachineGuid", nullptr, &type,
+                       reinterpret_cast<LPBYTE>(buf), &size) == ERROR_SUCCESS &&
+      type == REG_SZ) {
+    std::wstring ws(buf, size / sizeof(wchar_t));
+    while (!ws.empty() && (ws.back() == L'\0' || ws.back() == L'\r' || ws.back() == L'\n')) ws.pop_back();
+    for (wchar_t c : ws) {
+      if (c < 128) result.push_back(static_cast<char>(c));
+    }
+  }
+  RegCloseKey(hKey);
+  return result;
+}
+
+
 char* wideCharToMultiByte(wchar_t* pWCStrKey)
 {
     size_t pSize = WideCharToMultiByte(CP_OEMCP, 0, pWCStrKey, wcslen(pWCStrKey), NULL, 0, NULL, NULL);
@@ -88,31 +114,6 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), "novvera/method_channel",
       &flutter::StandardMethodCodec::GetInstance()
   );
-
-// Reads the Windows MachineGuid: stable across reinstalls of the app, unique
-// per OS install. Used as the hardware component of the device install token.
-static std::string getDeviceId() {
-  HKEY hKey = nullptr;
-  const wchar_t* subKey = L"SOFTWARE\\Microsoft\\Cryptography";
-  if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, subKey, 0, KEY_READ | KEY_WOW64_64KEY, &hKey) != ERROR_SUCCESS) {
-    return "";
-  }
-  wchar_t buf[256];
-  DWORD size = sizeof(buf);
-  DWORD type = 0;
-  std::string result;
-  if (RegQueryValueExW(hKey, L"MachineGuid", nullptr, &type,
-                       reinterpret_cast<LPBYTE>(buf), &size) == ERROR_SUCCESS &&
-      type == REG_SZ) {
-    std::wstring ws(buf, size / sizeof(wchar_t));
-    while (!ws.empty() && (ws.back() == L'\0' || ws.back() == L'\r' || ws.back() == L'\n')) ws.pop_back();
-    for (wchar_t c : ws) {
-      if (c < 128) result.push_back(static_cast<char>(c));
-    }
-  }
-  RegCloseKey(hKey);
-  return result;
-}
 
   channel.SetMethodCallHandler(
     [](const flutter::MethodCall<>& call,const std::unique_ptr<flutter::MethodResult<>>& result) {
