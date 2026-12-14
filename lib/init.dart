@@ -11,7 +11,6 @@ import 'package:novvera/foundation/book_source/book_source.dart';
 import 'package:novvera/foundation/js_engine.dart';
 import 'package:novvera/foundation/install_report.dart';
 import 'package:novvera/foundation/log.dart';
-import 'package:novvera/foundation/novel_api/novel_api_client.dart';
 import 'package:novvera/network/cookie_jar.dart';
 import 'package:novvera/pages/follow_updates_page.dart';
 import 'package:novvera/components/update_modal.dart';
@@ -41,10 +40,8 @@ Future<void> init() async {
   await SingleInstanceCookieJar.createInstance();
   // rhttp (flutter_rust_bridge) must be ready before any AppDio / network use.
   await Rhttp.init();
-  // In-process Dart novel backends (wenku8 / linovelib / huanmeng); no Python sidecar.
-  // 会话热身会打网络（linovelib 首页 + search_guard，可能几十秒），放后台跑，
-  // 不要挡住首屏；真正用到章节前它自然完成。
-  unawaited(NovelApiClient.instance.init().wait());
+  // Novel data comes from the relay now: there is no local session to warm up
+  // (the server holds cookies, CF clearance and cache).
   // One-time device install report (deduped server-side by hardware token).
   // Runs in the background and stays silent on failure.
   unawaited(InstallReport.reportIfNeeded());

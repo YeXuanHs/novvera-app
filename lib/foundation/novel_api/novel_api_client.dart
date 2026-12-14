@@ -1,193 +1,159 @@
-import 'package:novvera/foundation/log.dart';
-import 'package:novvera/foundation/novel_backend/huanmeng_client.dart';
-import 'package:novvera/foundation/novel_backend/linovelib_client.dart';
-import 'package:novvera/foundation/novel_backend/wenku8_client.dart';
+import 'dart:convert';
 
-/// In-process novel backend (Dart). Keeps the same `get(source, path)` shape
-/// used by builtin sources; no Python sidecar.
+import 'package:dio/dio.dart';
+import 'package:novvera/foundation/log.dart';
+import 'package:novvera/generated/app_meta.dart' show kRelayBaseUrl;
+import 'package:novvera/network/app_dio.dart';
+
+/// Novel backend client — relay edition.
+///
+/// This build performs **no upstream scraping itself**. Every source call is a
+/// plain HTTP request to the relay (`/api?source=&action=&...`), which owns the
+/// per-site logic: CF challenges, wenku8's v2 envelope, huanmeng's HTML
+/// parsing, cover resolution, caching.
+///
+/// The app-facing shape is unchanged — `get(source, path, query)` — because
+/// `builtin_sources.dart` and the rest of the UI depend on the same path
+/// vocabulary (the client-side variant of this repo, maintained separately,
+/// keeps the local implementation behind this identical interface).
 class NovelApiClient {
   NovelApiClient._();
 
   static final NovelApiClient instance = NovelApiClient._();
 
-  bool _inited = false;
+  /// Rank type default per source. The relay takes `type` from the query, so
+  /// the defaults the local clients used to apply live here now.
+  static const _defaultRankType = {
+    'wenku8': 'allvisit',
+    'linovelib': 'monthvisit',
+    'huanmeng': 'top',
+  };
 
-  Future<void> init() async {
-    if (_inited) return;
-    // Isolate per-source bootstrap failures so one site's CF/login block
-    // cannot keep `_inited` false and hijack Verify URLs for other sources.
-    Future<void> safe(String name, Future<void> Function() run) async {
-      try {
-        await run();
-      } catch (e) {
-        Log.warning('NovelApi', '$name init: $e');
-      }
-    }
+  Dio? _dio;
 
-    await Future.wait([
-      safe('wenku8', Wenku8Client.instance.init),
-      safe('linovelib', LinovelibClient.instance.init),
-      safe('huanmeng', HuanmengClient.instance.init),
-    ]);
-    _inited = true;
+  Dio get _http {
+    return _dio ??= AppDio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 180),
+        headers: {'Accept': 'application/json'},
+      ),
+    );
   }
 
-  Future<bool> healthCheck() async => true;
+  /// No local bootstrap any more: the relay holds the sessions.
+  Future<void> init() async {}
 
-  Future<void> ensureAccount() async {
+  Future<bool> healthCheck() async {
     try {
-      await init();
-      await Wenku8Client.instance.ensureAccount();
+      final res = await _http.get(
+        _endpoint({'action': 'ping'}),
+      );
+      final body = _unwrap(res.data);
+      return body['pong'] == true;
     } catch (e) {
-      Log.warning('NovelApi', 'ensure-account failed: $e');
+      Log.warning('NovelApi', 'health check failed: $e');
+      return false;
     }
   }
 
-  /// Route `/api/{source}/...` style paths to Dart clients.
+  /// Kept for API compatibility. Accounts are managed server-side now, so this
+  /// only verifies the relay is reachable.
+  Future<void> ensureAccount() async {
+    await healthCheck();
+  }
+
+  /// Translate a client path into a relay `action` + query, then call it.
+  ///
+  /// Path vocabulary (unchanged from the local implementation):
+  ///   /meta/home | /home          -> home
+  ///   /meta/rank-types            -> rank
+  ///   /search                     -> search
+  ///   /books/{aid}                -> detail
+  ///   /books/{aid}/catalog        -> catalog
+  ///   /books/{aid}/chapters/{v}/{c} -> chapter
   Future<Map<String, dynamic>> get(
     String source,
     String path, {
     Map<String, dynamic>? query,
   }) async {
-    await init();
     final q = query ?? const {};
+
+    String action;
+    final params = <String, String>{'source': source};
+
+    if (path == '/meta/home' || path == '/home') {
+      action = 'home';
+    } else if (path == '/meta/rank-types') {
+      action = 'rank';
+      params['type'] =
+          (q['type'] ?? _defaultRankType[source] ?? 'allvisit').toString();
+      params['page'] = '${int.tryParse('${q['page'] ?? 1}') ?? 1}';
+    } else if (path == '/search') {
+      action = 'search';
+      params['key'] = (q['keyword'] ?? '').toString();
+      params['type'] = (q['type'] ?? 'articlename').toString();
+      params['page'] = '${int.tryParse('${q['page'] ?? 1}') ?? 1}';
+    } else {
+      final book = RegExp(r'^/books/([^/]+)$').firstMatch(path);
+      final catalog = RegExp(r'^/books/([^/]+)/catalog$').firstMatch(path);
+      final chap =
+          RegExp(r'^/books/([^/]+)/chapters/(\d+)/(\d+)$').firstMatch(path);
+      if (book != null) {
+        action = 'detail';
+        params['aid'] = book.group(1)!;
+      } else if (catalog != null) {
+        action = 'catalog';
+        params['aid'] = catalog.group(1)!;
+      } else if (chap != null) {
+        action = 'chapter';
+        params['aid'] = chap.group(1)!;
+        params['vol'] = chap.group(2)!;
+        params['chap'] = chap.group(3)!;
+      } else {
+        throw Exception('Unknown path: $path');
+      }
+    }
+
+    params['action'] = action;
     try {
-      if (source == 'wenku8') {
-        return await _wenku8(path, q);
-      }
-      if (source == 'linovelib') {
-        return await _linovelib(path, q);
-      }
-      if (source == 'huanmeng') {
-        return await _huanmeng(path, q);
-      }
-      throw Exception('Unknown source: $source');
+      final res = await _http.get(_endpoint(params));
+      return _unwrap(res.data);
     } catch (e, s) {
       Log.error('NovelApi', '$source$path\n$e\n$s');
       rethrow;
     }
   }
 
-  Future<Map<String, dynamic>> _wenku8(
-    String path,
-    Map<String, dynamic> q,
-  ) async {
-    final c = Wenku8Client.instance;
-    if (path == '/meta/rank-types') {
-      return c.rank(
-        (q['type'] ?? 'allvisit').toString(),
-        int.tryParse('${q['page'] ?? 1}') ?? 1,
+  /// Builds `{relay}/api?...`. Throws when no relay is configured: this build
+  /// has no local fallback by design, so a missing endpoint is a hard error
+  /// rather than a silent return to on-device scraping.
+  String _endpoint(Map<String, String> params) {
+    if (kRelayBaseUrl.isEmpty) {
+      throw StateError(
+        'relay 未配置：这个版本通过中继服务获取数据，'
+        '请在 publish/version.json 里设置 "relay" 后重新构建。',
       );
     }
-    if (path == '/meta/home' || path == '/home') {
-      return c.home();
-    }
-    if (path == '/search') {
-      return c.search(
-        (q['keyword'] ?? '').toString(),
-        (q['type'] ?? 'articlename').toString(),
-        int.tryParse('${q['page'] ?? 1}') ?? 1,
-      );
-    }
-    final book = RegExp(r'^/books/([^/]+)$').firstMatch(path);
-    if (book != null) {
-      return c.bookDetail(book.group(1)!);
-    }
-    final catalog = RegExp(r'^/books/([^/]+)/catalog$').firstMatch(path);
-    if (catalog != null) {
-      return c.catalog(catalog.group(1)!);
-    }
-    final chap =
-        RegExp(r'^/books/([^/]+)/chapters/(\d+)/(\d+)$').firstMatch(path);
-    if (chap != null) {
-      return c.chapter(
-        chap.group(1)!,
-        int.parse(chap.group(2)!),
-        int.parse(chap.group(3)!),
-      );
-    }
-    throw Exception('Unknown path: $path');
+    final base = kRelayBaseUrl.endsWith('/')
+        ? kRelayBaseUrl.substring(0, kRelayBaseUrl.length - 1)
+        : kRelayBaseUrl;
+    return '$base/api?${Uri(queryParameters: params).query}';
   }
 
-  Future<Map<String, dynamic>> _linovelib(
-    String path,
-    Map<String, dynamic> q,
-  ) async {
-    final c = LinovelibClient.instance;
-    if (path == '/meta/rank-types') {
-      return c.rank(
-        (q['type'] ?? 'monthvisit').toString(),
-        int.tryParse('${q['page'] ?? 1}') ?? 1,
-      );
+  /// Relay wraps payloads as `{ok: true, data: ...}`.
+  Map<String, dynamic> _unwrap(dynamic raw) {
+    final body = raw is String
+        ? (jsonDecode(raw) as Map).cast<String, dynamic>()
+        : (raw as Map).cast<String, dynamic>();
+    if (body['ok'] == false) {
+      final code = body['code'] ?? 'ERROR';
+      final msg = body['error'] ?? '请求失败';
+      throw Exception('$code: $msg');
     }
-    if (path == '/meta/home' || path == '/home') {
-      return c.home();
-    }
-    if (path == '/search') {
-      return c.search(
-        (q['keyword'] ?? '').toString(),
-        (q['type'] ?? 'articlename').toString(),
-        int.tryParse('${q['page'] ?? 1}') ?? 1,
-      );
-    }
-    final book = RegExp(r'^/books/([^/]+)$').firstMatch(path);
-    if (book != null) {
-      return c.bookDetail(book.group(1)!);
-    }
-    final catalog = RegExp(r'^/books/([^/]+)/catalog$').firstMatch(path);
-    if (catalog != null) {
-      return c.catalog(catalog.group(1)!);
-    }
-    final chap =
-        RegExp(r'^/books/([^/]+)/chapters/(\d+)/(\d+)$').firstMatch(path);
-    if (chap != null) {
-      return c.chapter(
-        chap.group(1)!,
-        int.parse(chap.group(2)!),
-        int.parse(chap.group(3)!),
-      );
-    }
-    throw Exception('Unknown path: $path');
-  }
-
-  Future<Map<String, dynamic>> _huanmeng(
-    String path,
-    Map<String, dynamic> q,
-  ) async {
-    final c = HuanmengClient.instance;
-    if (path == '/meta/rank-types') {
-      return c.rank(
-        (q['type'] ?? 'top').toString(),
-        int.tryParse('${q['page'] ?? 1}') ?? 1,
-      );
-    }
-    if (path == '/meta/home' || path == '/home') {
-      return c.home();
-    }
-    if (path == '/search') {
-      return c.search(
-        (q['keyword'] ?? '').toString(),
-        (q['type'] ?? 'articlename').toString(),
-        int.tryParse('${q['page'] ?? 1}') ?? 1,
-      );
-    }
-    final book = RegExp(r'^/books/([^/]+)$').firstMatch(path);
-    if (book != null) {
-      return c.bookDetail(book.group(1)!);
-    }
-    final catalog = RegExp(r'^/books/([^/]+)/catalog$').firstMatch(path);
-    if (catalog != null) {
-      return c.catalog(catalog.group(1)!);
-    }
-    final chap =
-        RegExp(r'^/books/([^/]+)/chapters/(\d+)/(\d+)$').firstMatch(path);
-    if (chap != null) {
-      return c.chapter(
-        chap.group(1)!,
-        int.parse(chap.group(2)!),
-        int.parse(chap.group(3)!),
-      );
-    }
-    throw Exception('Unknown path: $path');
+    final data = body['data'];
+    if (data is Map) return data.cast<String, dynamic>();
+    if (data is List) return {'items': data};
+    return <String, dynamic>{};
   }
 }

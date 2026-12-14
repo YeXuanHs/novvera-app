@@ -5,21 +5,11 @@ import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:novvera/foundation/cache_manager.dart';
 import 'package:novvera/foundation/book_source/book_source.dart';
 import 'package:novvera/foundation/consts.dart';
-import 'package:novvera/foundation/novel_backend/huanmeng_client.dart';
-import 'package:novvera/foundation/novel_backend/linovelib_client.dart';
-import 'package:novvera/foundation/novel_backend/wenku8_client.dart';
 import 'package:novvera/utils/image.dart';
 
 import 'app_dio.dart';
 
 abstract class ImageDownloader {
-  static const _wenku8CoverPrefix = 'novvera://wenku8/cover/';
-  static const _huanmengCoverPrefix = 'novvera://huanmeng/cover/';
-  static final _linovelibCoverHost = RegExp(
-    r'linovelib\.com/files/article/image/',
-    caseSensitive: false,
-  );
-
   static Stream<ImageDownloadProgress> loadThumbnail(
       String url, String? sourceKey,
       [String? cid]) async* {
@@ -86,50 +76,10 @@ abstract class ImageDownloader {
       requestUrl = 'https:$requestUrl';
     }
 
-    // Wenku8: CDN often 404; fetch JPEG from App API.
-    if (requestUrl.startsWith(_wenku8CoverPrefix) ||
-        (sourceKey == 'wenku8' &&
-            requestUrl.contains('img.wenku8.com/image/'))) {
-      final aid = requestUrl.startsWith(_wenku8CoverPrefix)
-          ? requestUrl.substring(_wenku8CoverPrefix.length)
-          : RegExp(r'/(\d+)/\1s?\.jpg').firstMatch(requestUrl)?.group(1);
-      if (aid != null && aid.isNotEmpty) {
-        final bytes = await Wenku8Client.instance.fetchCoverBytes(aid);
-        await CacheManager().writeCache(cacheKey, bytes);
-        yield ImageDownloadProgress(
-          currentBytes: bytes.length,
-          totalBytes: bytes.length,
-          imageBytes: bytes,
-        );
-        return;
-      }
-    }
-
-    // Huanmeng: list/home often has text-only links with no cover img.
-    // Resolve real cover from detail page, then download like a normal URL.
-    if (requestUrl.startsWith(_huanmengCoverPrefix)) {
-      final aid = requestUrl.substring(_huanmengCoverPrefix.length);
-      if (aid.isEmpty) {
-        throw 'Error: Empty huanmeng cover aid.';
-      }
-      requestUrl = await HuanmengClient.instance.resolveCoverUrl(aid);
-      configs['url'] = requestUrl;
-    }
-
-    // Linovelib covers sit behind Cloudflare: Dio often gets HTML, browser OK.
-    // Fetch via client (Dio then WebView) the same way Playwright MCP can.
-    if (sourceKey == 'linovelib' || _linovelibCoverHost.hasMatch(requestUrl)) {
-      final bytes =
-          await LinovelibClient.instance.fetchCoverBytes(requestUrl);
-      await CacheManager().writeCache(cacheKey, bytes);
-      yield ImageDownloadProgress(
-        currentBytes: bytes.length,
-        totalBytes: bytes.length,
-        imageBytes: bytes,
-      );
-      return;
-    }
-
+    // Covers arrive as plain, directly-loadable URLs: the relay resolves each
+    // source's quirks server-side (wenku8 builds the CDN path, huanmeng digs
+    // the real URL out of the detail page). The client just downloads what it
+    // was given, so there is no per-source branch left here.
     var dio = AppDio(BaseOptions(
       headers: Map<String, dynamic>.from(configs['headers']),
       method: configs['method'] ?? 'GET',

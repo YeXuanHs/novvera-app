@@ -286,30 +286,15 @@ Map<String, dynamic> _imageLoadingConfig(String sourceKey, String imageKey) {
   };
 }
 
-String _fallbackCover(String sourceKey, String aid) {
-  if (aid.isEmpty) return '';
-  return switch (sourceKey) {
-    'wenku8' => wenku8CoverUrl(aid),
-    'linovelib' => linovelibCoverUrl(aid),
-    'huanmeng' => huanmengCoverUrl(aid),
-    _ => '',
-  };
-}
 
 Book _itemToBook(Map<String, dynamic> item, String sourceKey) {
   final aid = '${item['aid'] ?? ''}';
   final title = (item['name'] ?? item['title'] ?? '').toString();
+  // The relay resolves covers server-side and hands back a directly loadable
+  // URL for every source, so trust it verbatim (https upgrade only).
   var cover = (item['cover'] ?? '').toString().trim();
-  // Do not preferHttps custom schemes (novvera://wenku8/cover/…).
-  if (cover.startsWith('http://') || cover.startsWith('https://')) {
+  if (cover.startsWith('http://')) {
     cover = preferHttps(cover);
-  }
-  if (cover.isEmpty && aid.isNotEmpty) {
-    cover = _fallbackCover(sourceKey, aid);
-  }
-  // Wenku8 list payloads may still carry CDN links — force API cover scheme.
-  if (sourceKey == 'wenku8' && aid.isNotEmpty) {
-    cover = wenku8CoverUrl(aid);
   }
   var author = (item['author_raw'] ?? '').toString().trim();
   if (author.isEmpty) {
@@ -472,14 +457,10 @@ Future<Res<BookDetails>> _loadBookInfo(String source, String id) async {
     );
 
     final title = (info['name'] ?? catalog['title'] ?? '').toString();
+    // Relay-resolved cover; use it as-is (https upgrade only).
     var cover = (info['cover'] ?? '').toString().trim();
-    if (source == 'wenku8') {
-      cover = wenku8CoverUrl(id);
-    } else {
+    if (cover.startsWith('http://')) {
       cover = preferHttps(cover);
-      if (cover.isEmpty) {
-        cover = _fallbackCover(source, id);
-      }
     }
     final authorRaw = (info['author_raw'] ?? '').toString();
     var intro = (info['intro'] ?? '').toString().trim();
