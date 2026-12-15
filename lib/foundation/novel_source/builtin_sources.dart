@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'package:novvera/foundation/appdata.dart';
 import 'package:novvera/foundation/book_source/book_source.dart';
 import 'package:novvera/foundation/consts.dart';
@@ -202,9 +203,26 @@ BookSource _buildSource({
     ),
   ];
 
-  // wenku8 search UI has no type switch — App "综合" is articlename+author merge.
-  // Author-only search is only reached via detail-page author chip (options=author).
-  final List<SearchOptions>? searchOptions = null;
+  // wenku8 App search: 综合 is a title+author merge. Keep 书名 / 作者 as
+  // explicit choices too; detail-page author chips use options=author so they
+  // never fall back to the merged search.
+  final List<SearchOptions>? searchOptions;
+  if (key == 'wenku8') {
+    searchOptions = [
+      SearchOptions(
+        LinkedHashMap.from({
+          'mixed': '综合',
+          'articlename': '书名',
+          'author': '作者',
+        }),
+        '搜索类型',
+        'select',
+        'mixed',
+      ),
+    ];
+  } else {
+    searchOptions = null;
+  }
 
   return BookSource(
     name,
