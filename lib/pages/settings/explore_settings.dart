@@ -73,6 +73,10 @@ class _ExploreSettingsState extends State<ExploreSettings> {
               return map;
             }()),
           },
+          // 默认第一个书源（不硬编码某个源）
+          defaultValue: BookSource.all().isEmpty
+              ? null
+              : BookSource.all().first.key,
         ).toSliver(),
         SelectSetting(
           title: "Initial Page".tl,

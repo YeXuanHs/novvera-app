@@ -244,13 +244,32 @@ BookSource _buildSource({
     null,
     null,
     null,
-    // Only 哔哩轻小说 supports tag/keyword search from detail chips.
-    // wenku8 / huanmeng have no usable tag search — keep chips non-clickable.
+    // Clickable info chips. Each source gets what its search backend can do:
+    //   - linovelib: keyword search handles both the 作者 chip and tag chips
+    //   - huanmeng:  its bookapi search takes a free keyword, so every chip
+    //                (作者 + 标签) launches a keyword search
+    //   - wenku8:    only 作者 works (author-type search); tags have no
+    //                meaningful search endpoint, keep them non-clickable
     (namespace, tag) {
-      if (key != 'linovelib') return null;
       const nonSearch = {'状态', '更新时间', 'Upload Time', 'Update Time', '分类'};
       if (nonSearch.contains(namespace)) return null;
-      return PageJumpTarget(key, 'search', {'text': tag});
+      if (key == 'linovelib') {
+        return PageJumpTarget(key, 'search', {'text': tag});
+      }
+      if (key == 'huanmeng') {
+        if (namespace == '作者' || namespace == '标签') {
+          return PageJumpTarget(key, 'search', {'text': tag});
+        }
+        return null;
+      }
+      // wenku8: only the author chip searches (author-type);
+      if (key == 'wenku8' && namespace == '作者') {
+        return PageJumpTarget(key, 'search', {
+          'text': tag,
+          'options': ['author'],
+        });
+      }
+      return null;
     },
     null,
     null,

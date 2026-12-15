@@ -94,6 +94,18 @@ void _checkOldConfigs() {
         .toList();
   }
 
+  // Default search target: the first available source (not a hardcoded one).
+  if (appdata.settings['defaultSearchTarget'] == null) {
+    final all = BookSource.all()
+        .where((e) => e.searchPageData != null)
+        .map((e) => e.key)
+        .toList();
+    if (all.isNotEmpty) {
+      appdata.settings['defaultSearchTarget'] = all.first;
+      appdata.saveData();
+    }
+  }
+
   if (appdata.implicitData['webdavAutoSync'] == null) {
     var webdavConfig = appdata.settings['webdav'];
     if (webdavConfig is List &&
