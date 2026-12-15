@@ -23,6 +23,22 @@ enum AppUpdateStatus {
   error,
 }
 
+/// version.json's `desc` historically ended with a bare "历史版本:" heading
+/// (the history array is never rendered). Drop that dangling heading so the
+/// update dialog doesn't show it.
+String _stripHistoryHeading(String desc) {
+  final lines = desc.trimRight().split('\n');
+  while (lines.isNotEmpty) {
+    final t = lines.last.trim();
+    if (t.isEmpty || t == '历史版本:' || t == '历史版本：') {
+      lines.removeLast();
+      continue;
+    }
+    break;
+  }
+  return lines.join('\n').trim();
+}
+
 class AppUpdateInfo {
   const AppUpdateInfo({
     required this.version,
@@ -178,7 +194,7 @@ class AppUpdateService extends ChangeNotifier {
         tag = tag.substring(1);
       }
       if (tag.isEmpty) throw StateError('empty release tag');
-      final desc = (map['body'] ?? '').toString().trim();
+      final desc = _stripHistoryHeading((map['body'] ?? '').toString().trim());
       final assets = map['assets'];
       final picked = DeviceArch.pickReleaseAsset(
         assets is List ? assets : const [],
@@ -245,7 +261,7 @@ class AppUpdateService extends ChangeNotifier {
       if (ver.isEmpty) throw StateError('empty version.json');
       return AppUpdateInfo(
         version: ver.split('+').first,
-        desc: (map['desc'] ?? '').toString(),
+        desc: _stripHistoryHeading((map['desc'] ?? '').toString()),
       );
     });
   }
