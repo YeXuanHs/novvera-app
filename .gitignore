@@ -54,3 +54,5 @@ add_translation.py
 
 */*/generated_*
 */*/Generated*
+# 本地调试遗留（Cloudflare 挑战页等）
+od2.html
