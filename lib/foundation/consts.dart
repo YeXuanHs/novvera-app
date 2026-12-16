@@ -63,12 +63,14 @@ const List<AboutPerson> aboutDevelopers = [
     role: '开发人员',
     description: '文库V2加密算法逆向 · 哔哩绕盾挖源 · relay 编写 · 网页解析逻辑 · 项目提出者 · 云更版维护人员',
     avatar: 'assets/credits/avatar_sora.jpg',
+    url: 'https://github.com/YeXuanHs',
   ),
   AboutPerson(
     name: '马的服了',
     role: '开发人员',
     description: '哔哩图像验证算法 · 文库绕盾挖源 · 软件加载优化 · 本地版维护人员',
     avatar: 'assets/credits/avatar_mahanshou.jpg',
+    url: 'https://github.com/aceacd12',
   ),
 ];
 
@@ -80,7 +82,7 @@ const List<AboutPerson> aboutCredits = [
     description:
         '轻小说文库第三方 Android 应用。虽然仓库把核心逻辑抽成了 stub，但从 Release 逆向出来的接口和加密算法对本软件帮助巨大。',
     avatar: 'assets/credits/avatar_mewx.png',
-    url: 'https://github.com/MewX/light-novel-library_Wenku8_Android/releases',
+    url: 'https://github.com/MewX/light-novel-library_Wenku8_Android',
   ),
   AboutPerson(
     name: 'venera',
