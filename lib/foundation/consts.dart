@@ -78,7 +78,7 @@ const List<AboutPerson> aboutDevelopers = [
 const List<AboutPerson> aboutCredits = [
   AboutPerson(
     name: 'MewX',
-    role: 'light-novel-library_Wenku8_Android',
+    role: 'MewX/light-novel-library_Wenku8_Android',
     description:
         '轻小说文库第三方 Android 应用。虽然仓库把核心逻辑抽成了 stub，但从 Release 逆向出来的接口和加密算法对本软件帮助巨大。',
     avatar: 'assets/credits/avatar_mewx.png',

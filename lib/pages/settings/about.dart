@@ -160,7 +160,7 @@ class _AboutPersonTile extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        person.role,
+                        person.role.tl,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
@@ -180,7 +180,7 @@ class _AboutPersonTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  person.description,
+                  person.description.tl,
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.5,
