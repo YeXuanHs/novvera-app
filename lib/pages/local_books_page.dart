@@ -743,7 +743,7 @@ class _LocalBooksPageState extends State<LocalBooksPage> {
             ? '${sanitizeFileName(books.first.title, maxLength: 100)}.zip'
             : 'books_${DateTime.now().millisecondsSinceEpoch}.zip';
         final zipPath = FilePath.join(App.cachePath, zipName);
-        await File(zipPath).writeAsBytes(zipBytes!);
+        await File(zipPath).writeAsBytes(zipBytes);
         await saveFile(file: File(zipPath), filename: zipName);
         File(zipPath).deleteIgnoreError();
       }
@@ -834,7 +834,7 @@ class _LocalBooksPageState extends State<LocalBooksPage> {
             ? '${sanitizeFileName(books.first.title, maxLength: 100)}.zip'
             : 'books_${DateTime.now().millisecondsSinceEpoch}.zip';
         final zipPath = FilePath.join(App.cachePath, zipName);
-        await File(zipPath).writeAsBytes(zipBytes!);
+        await File(zipPath).writeAsBytes(zipBytes);
         await saveFile(file: File(zipPath), filename: zipName);
         File(zipPath).deleteIgnoreError();
       }
@@ -1002,7 +1002,9 @@ Future<void> openBookFolder(LocalBook book) async {
     Log.error("Open Folder", "Failed to open book folder: $e", s);
     // Show error message to user
     if (App.rootContext.mounted) {
-      App.rootContext.showMessage(message: "Failed to open folder: $e");
+      App.rootContext.showMessage(
+        message: "Failed to open folder: @e".tlParams({'e': e}),
+      );
     }
   }
 }

@@ -40,6 +40,8 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Generate app metadata from version.json
+        run: dart run tool/gen_app_meta.dart
       - name: Build Windows release + installer
         shell: pwsh
         env:
@@ -81,6 +83,8 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Generate app metadata from version.json
+        run: dart run tool/gen_app_meta.dart
       - name: Build macOS release
         run: flutter build macos --release
 
@@ -115,6 +119,8 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Generate app metadata from version.json
+        run: dart run tool/gen_app_meta.dart
       - name: Build iOS (unsigned, no Apple team)
         run: |
           flutter build ios --config-only --release --no-codesign
@@ -199,6 +205,8 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Generate app metadata from version.json
+        run: dart run tool/gen_app_meta.dart
       - name: Build Android APK
         env:
           RUSTFLAGS: "--cfg reqwest_unstable"
@@ -238,6 +246,8 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Generate app metadata from version.json
+        run: dart run tool/gen_app_meta.dart
       - name: Build Linux release
         run: flutter build linux --release
 
@@ -289,6 +299,8 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Generate app metadata from version.json
+        run: dart run tool/gen_app_meta.dart
       - name: Build Linux ARM64 release
         run: flutter build linux --release
 

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:novvera/foundation/app.dart';
 import 'package:novvera/foundation/book_source/book_source.dart';
 import 'package:novvera/foundation/consts.dart';
+import 'package:novvera/utils/translations.dart';
 import 'package:window_manager/window_manager.dart';
 
 const _kTitleBarHeight = 36.0;
@@ -144,9 +145,9 @@ class _WindowFrameState extends State<WindowFrame> {
                           ),
                         ),
                         if (kDebugMode)
-                          const TextButton(
+                          TextButton(
                             onPressed: debug,
-                            child: Text('Debug'),
+                            child: Text('Debug'.tl),
                           ),
                         if (!App.isMacOS)
                           _WindowButtons(

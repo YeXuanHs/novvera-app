@@ -1,10 +1,10 @@
 name: novvera
-description: "Novvera — 开源轻小说桌面阅读器"
+description: "Novvera 是免费开源的轻小说阅读器。"
 publish_to: 'none'
 homepage: https://github.com/YeXuanHs/novvera-app
 repository: https://github.com/YeXuanHs/novvera-app
 
-version: 1.5.1+151
+version: 1.5.2+152
 
 environment:
   sdk: '>=3.8.0 <4.0.0'
@@ -115,6 +115,7 @@ flutter:
     - assets/tags_tw.json
     - assets/opencc.txt
     - assets/simhei.ttf
+    - assets/credits/
 
 flutter_to_arch:
   name: Novvera

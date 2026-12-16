@@ -154,6 +154,10 @@ class _SearchPageState extends State<SearchPage> {
     } else if (defaultSearchTarget != null &&
         searchSources.contains(defaultSearchTarget)) {
       searchTarget = defaultSearchTarget;
+    } else {
+      // No explicit choice yet (fresh install / legacy blank): fall back to the
+      // first available source instead of leaving nothing selected.
+      searchTarget = searchSources.firstOrNull ?? "";
     }
     controller = SearchBarController(
       onSearch: search,

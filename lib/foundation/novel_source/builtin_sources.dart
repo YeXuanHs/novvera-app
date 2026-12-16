@@ -1,11 +1,12 @@
+import 'dart:collection';
 import 'package:novvera/foundation/appdata.dart';
 import 'package:novvera/foundation/book_source/book_source.dart';
 import 'package:novvera/foundation/consts.dart';
 import 'package:novvera/foundation/novel_api/novel_api_client.dart';
-import 'package:novvera/foundation/novel_backend/novel_http.dart';
 import 'package:novvera/foundation/novel_source/novel_page_cache.dart';
 import 'package:novvera/foundation/novel_source/novel_paginator.dart';
 import 'package:novvera/foundation/res.dart';
+
 
 const kNovelSourceKeys = {'wenku8', 'linovelib', 'huanmeng'};
 
@@ -202,9 +203,26 @@ BookSource _buildSource({
     ),
   ];
 
-  // wenku8 search UI has no type switch — App "综合" is articlename+author merge.
-  // Author-only search is only reached via detail-page author chip (options=author).
-  final List<SearchOptions>? searchOptions = null;
+  // wenku8 App search: 综合 is a title+author merge. Keep 书名 / 作者 as
+  // explicit choices too; detail-page author chips use options=author so they
+  // never fall back to the merged search.
+  final List<SearchOptions>? searchOptions;
+  if (key == 'wenku8') {
+    searchOptions = [
+      SearchOptions(
+        LinkedHashMap.from({
+          'mixed': '综合',
+          'articlename': '书名',
+          'author': '作者',
+        }),
+        '搜索类型',
+        'select',
+        'mixed',
+      ),
+    ];
+  } else {
+    searchOptions = null;
+  }
 
   return BookSource(
     name,
@@ -244,13 +262,32 @@ BookSource _buildSource({
     null,
     null,
     null,
-    // Only 哔哩轻小说 supports tag/keyword search from detail chips.
-    // wenku8 / huanmeng have no usable tag search — keep chips non-clickable.
+    // Clickable info chips. Each source gets what its search backend can do:
+    //   - linovelib: keyword search handles both the 作者 chip and tag chips
+    //   - huanmeng:  its bookapi search takes a free keyword, so every chip
+    //                (作者 + 标签) launches a keyword search
+    //   - wenku8:    only 作者 works (author-type search); tags have no
+    //                meaningful search endpoint, keep them non-clickable
     (namespace, tag) {
-      if (key != 'linovelib') return null;
       const nonSearch = {'状态', '更新时间', 'Upload Time', 'Update Time', '分类'};
       if (nonSearch.contains(namespace)) return null;
-      return PageJumpTarget(key, 'search', {'text': tag});
+      if (key == 'linovelib') {
+        return PageJumpTarget(key, 'search', {'text': tag});
+      }
+      if (key == 'huanmeng') {
+        if (namespace == '作者' || namespace == '标签') {
+          return PageJumpTarget(key, 'search', {'text': tag});
+        }
+        return null;
+      }
+      // wenku8: only the author chip searches (author-type);
+      if (key == 'wenku8' && namespace == '作者') {
+        return PageJumpTarget(key, 'search', {
+          'text': tag,
+          'options': ['author'],
+        });
+      }
+      return null;
     },
     null,
     null,
@@ -267,10 +304,9 @@ Map<String, dynamic> _imageLoadingConfig(String sourceKey, String imageKey) {
     'huanmeng' => 'https://www.huanmengacg.com/',
     _ => 'https://www.linovelib.com/',
   };
-  // Preserve custom cover schemes; only normalize http(s) novel images.
-  final url = imageKey.startsWith('novvera://')
-      ? imageKey
-      : normalizeNovelImageUrl(imageKey);
+  // Relay-served URLs (and custom cover schemes) are used verbatim: the
+  // scheme they came with is the one the host actually answers on.
+  final url = imageKey;
   final ua = appdata.implicitData['ua'];
   // Linovelib covers / HTML must use Playwright MCP desktop Chrome UA.
   final effectiveUa = sourceKey == 'linovelib'
@@ -286,31 +322,15 @@ Map<String, dynamic> _imageLoadingConfig(String sourceKey, String imageKey) {
   };
 }
 
-String _fallbackCover(String sourceKey, String aid) {
-  if (aid.isEmpty) return '';
-  return switch (sourceKey) {
-    'wenku8' => wenku8CoverUrl(aid),
-    'linovelib' => linovelibCoverUrl(aid),
-    'huanmeng' => huanmengCoverUrl(aid),
-    _ => '',
-  };
-}
 
 Book _itemToBook(Map<String, dynamic> item, String sourceKey) {
   final aid = '${item['aid'] ?? ''}';
   final title = (item['name'] ?? item['title'] ?? '').toString();
+  // The relay resolves covers server-side and hands back a directly loadable
+  // URL for every source — use it verbatim. Do not upgrade the scheme: an
+  // http link redirects (or not) on its own, and blindly promoting it would
+  // break hosts that only answer on the scheme they advertised.
   var cover = (item['cover'] ?? '').toString().trim();
-  // Do not preferHttps custom schemes (novvera://wenku8/cover/…).
-  if (cover.startsWith('http://') || cover.startsWith('https://')) {
-    cover = preferHttps(cover);
-  }
-  if (cover.isEmpty && aid.isNotEmpty) {
-    cover = _fallbackCover(sourceKey, aid);
-  }
-  // Wenku8 list payloads may still carry CDN links — force API cover scheme.
-  if (sourceKey == 'wenku8' && aid.isNotEmpty) {
-    cover = wenku8CoverUrl(aid);
-  }
   var author = (item['author_raw'] ?? '').toString().trim();
   if (author.isEmpty) {
     author = (item['author'] ?? '').toString().trim();
@@ -472,15 +492,8 @@ Future<Res<BookDetails>> _loadBookInfo(String source, String id) async {
     );
 
     final title = (info['name'] ?? catalog['title'] ?? '').toString();
+    // Relay-resolved cover; use it as-is (the client follows redirects).
     var cover = (info['cover'] ?? '').toString().trim();
-    if (source == 'wenku8') {
-      cover = wenku8CoverUrl(id);
-    } else {
-      cover = preferHttps(cover);
-      if (cover.isEmpty) {
-        cover = _fallbackCover(source, id);
-      }
-    }
     final authorRaw = (info['author_raw'] ?? '').toString();
     var intro = (info['intro'] ?? '').toString().trim();
     if (intro.isEmpty) {
@@ -579,7 +592,6 @@ List<String> buildNovelReaderPages({
   final blocks = parseNovelBlocks(
     content,
     trailingImages: trailingImages
-        .map(normalizeNovelImageUrl)
         .where((e) =>
             e.startsWith('http') ||
             e.startsWith('file://') ||
@@ -589,7 +601,7 @@ List<String> buildNovelReaderPages({
   final normalized = <NovelBlock>[];
   for (final b in blocks) {
     if (b is NovelImageBlock) {
-      final url = normalizeNovelImageUrl(b.url);
+      final url = b.url;
       if (url.startsWith('http') ||
           url.startsWith('file://') ||
           url.startsWith('/')) {
@@ -643,4 +655,23 @@ Future<Res<List<String>>> _loadChapterPages(
   } catch (e) {
     return Res.error(e.toString());
   }
+}
+
+/// Infer max page when the pager is missing.
+/// Never use "current+1 forever" — that makes 1/2 → 2/3 → 3/4 endless UI.
+///
+/// When [parsed] is set, always prefer it. Soft `page+1` is only for a single
+/// source with a full page and no pager.
+int inferMaxPage(int page, int itemCount, {int fullPageSize = 10, int? parsed}) {
+  if (parsed != null && parsed >= 1) {
+    return parsed < page ? page : parsed;
+  }
+  if (itemCount <= 0) {
+    return page <= 1 ? 1 : page - 1;
+  }
+  // Short page ⇒ last page. Full page ⇒ allow one more probe only.
+  if (itemCount < fullPageSize) {
+    return page;
+  }
+  return page + 1;
 }

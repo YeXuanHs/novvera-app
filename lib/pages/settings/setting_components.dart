@@ -5,7 +5,6 @@ class _SwitchSetting extends StatefulWidget {
     required this.title,
     required this.settingKey,
     this.onChanged,
-    this.subtitle,
     this.bookId,
     this.bookSource,
     this.useDeviceSettings = false,
@@ -16,8 +15,6 @@ class _SwitchSetting extends StatefulWidget {
   final String settingKey;
 
   final VoidCallback? onChanged;
-
-  final String? subtitle;
 
   final String? bookId;
 
@@ -46,7 +43,6 @@ class _SwitchSettingState extends State<_SwitchSetting> {
 
     return ListTile(
       title: Text(widget.title),
-      subtitle: widget.subtitle == null ? null : Text(widget.subtitle!),
       trailing: Switch(
         value: value,
         onChanged: (value) {
@@ -84,6 +80,7 @@ class SelectSetting extends StatelessWidget {
     this.bookId,
     this.bookSource,
     this.useDeviceSettings = false,
+    this.defaultValue,
   });
 
   final String title;
@@ -102,6 +99,10 @@ class SelectSetting extends StatelessWidget {
 
   final bool useDeviceSettings;
 
+  /// Shown when the stored value is unset (null). Purely a display fallback:
+  /// the setting itself is left untouched until the user picks something.
+  final String? defaultValue;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -118,6 +119,7 @@ class SelectSetting extends StatelessWidget {
               bookId: bookId,
               bookSource: bookSource,
               useDeviceSettings: useDeviceSettings,
+              defaultValue: defaultValue,
             );
           } else {
             return _EndSelectorSelectSetting(
@@ -129,6 +131,7 @@ class SelectSetting extends StatelessWidget {
               bookId: bookId,
               bookSource: bookSource,
               useDeviceSettings: useDeviceSettings,
+              defaultValue: defaultValue,
             );
           }
         },
@@ -147,6 +150,7 @@ class _DoubleLineSelectSettings extends StatefulWidget {
     this.bookId,
     this.bookSource,
     this.useDeviceSettings = false,
+    this.defaultValue,
   });
 
   final String title;
@@ -164,6 +168,8 @@ class _DoubleLineSelectSettings extends StatefulWidget {
   final String? bookSource;
 
   final bool useDeviceSettings;
+
+  final String? defaultValue;
 
   @override
   State<_DoubleLineSelectSettings> createState() =>
@@ -214,7 +220,11 @@ class _DoubleLineSelectSettingsState extends State<_DoubleLineSelectSettings> {
             ),
         ],
       ),
-      subtitle: Text(widget.optionTranslation[value] ?? "None"),
+      subtitle: Text(
+        widget.optionTranslation[value] ??
+            widget.optionTranslation[widget.defaultValue] ??
+            "None",
+      ),
       trailing: const Icon(Icons.arrow_drop_down),
       onTap: () {
         var renderBox = context.findRenderObject() as RenderBox;
@@ -278,6 +288,7 @@ class _EndSelectorSelectSetting extends StatefulWidget {
     this.bookId,
     this.bookSource,
     this.useDeviceSettings = false,
+    this.defaultValue,
   });
 
   final String title;
@@ -295,6 +306,8 @@ class _EndSelectorSelectSetting extends StatefulWidget {
   final String? bookSource;
 
   final bool useDeviceSettings;
+
+  final String? defaultValue;
 
   @override
   State<_EndSelectorSelectSetting> createState() =>
@@ -346,7 +359,7 @@ class _EndSelectorSelectSettingState extends State<_EndSelectorSelectSetting> {
         ],
       ),
       trailing: Select(
-        current: options[value],
+        current: options[value] ?? options[widget.defaultValue],
         values: options.values.toList(),
         minWidth: 64,
         onTap: (index) {
@@ -579,7 +592,7 @@ class _MultiPagesFilterState extends State<_MultiPagesFilter> {
     return PopUpWidgetScaffold(
       title: widget.title,
       tailing: [
-        if (keys.length < widget.pages.length)
+        if (!_fixedList && keys.length < widget.pages.length)
           TextButton.icon(
             label: Text("Add".tl),
             icon: const Icon(Icons.add),
@@ -590,7 +603,19 @@ class _MultiPagesFilterState extends State<_MultiPagesFilter> {
     );
   }
 
+  /// Search sources are fixed (the relay only serves the builtin ones) — the
+  /// list is reorder-only there, without remove/add affordances.
+  bool get _fixedList => widget.settingsIndex == 'searchSources';
+
   Widget buildItem(String key) {
+    if (_fixedList) {
+      return ListTile(
+        title: Text(widget.pages[key] ?? "(Invalid) $key"),
+        key: Key(key),
+        trailing: const Icon(Icons.drag_handle),
+      );
+    }
+
     Widget removeButton = Padding(
       padding: const EdgeInsets.only(right: 8),
       child: IconButton(

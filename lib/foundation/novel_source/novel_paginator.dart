@@ -126,7 +126,7 @@ class _NovelMeasure {
 /// Images force end of a text page and occupy an exclusive page.
 /// Measurement uses the same TextStyle as [_buildNovelTextPage] so page
 /// boundaries match Flutter Text rendering.
-_LaidOutPage layoutPageForward({
+_LaidOutPage _layoutPageForward({
   required List<NovelBlock> blocks,
   required NovelPageCursor start,
   required _NovelMeasure measure,
@@ -152,11 +152,6 @@ _LaidOutPage layoutPageForward({
   final buf = StringBuffer();
   var bi = start.blockIndex;
   var ci = start.charIndex;
-
-  String currentText() {
-    final b = blocks[bi];
-    return b is NovelTextBlock ? b.text : '';
-  }
 
   void advancePastBlock() {
     bi++;
@@ -331,7 +326,7 @@ class NovelIncrementalPager {
       return;
     }
 
-    final laid = layoutPageForward(
+    final laid = _layoutPageForward(
       blocks: _blocks,
       start: start,
       measure: _measure,

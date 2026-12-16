@@ -18,13 +18,9 @@ import 'package:novvera/foundation/history.dart';
 import 'package:novvera/foundation/image_provider/cached_image.dart';
 import 'package:novvera/foundation/local.dart';
 import 'package:novvera/foundation/res.dart';
-import 'package:novvera/foundation/log.dart';
-import 'package:novvera/foundation/novel_backend/novel_http.dart';
 import 'package:novvera/foundation/novel_source/builtin_sources.dart';
-import 'package:novvera/foundation/novel_source/novel_paginator.dart';
 import 'package:novvera/network/download.dart';
 import 'package:novvera/network/cache.dart';
-import 'package:novvera/network/images.dart';
 import 'package:novvera/pages/favorites/favorites_page.dart';
 import 'package:novvera/pages/reader/reader.dart';
 import 'package:novvera/utils/file_type.dart';
@@ -431,7 +427,7 @@ class _BookPageState extends LoadingState<BookPage, BookDetails>
                   onPressed: read,
                   iconColor: context.useTextColor(Colors.orange),
                 ),
-              if (!isMobile && !isDownloaded)
+              if (!isMobile)
                 _ActionButton(
                   icon: const Icon(Icons.download),
                   text: 'Download'.tl,
@@ -918,10 +914,12 @@ class _NovelChapterPick {
     required this.volume,
     required this.id,
     required this.title,
+    this.downloaded = false,
   });
   final String volume;
   final String id;
   final String title;
+  final bool downloaded;
 }
 
 class _NovelDownloadVolume {
@@ -960,23 +958,25 @@ class _SelectNovelEpubDownloadState extends State<_SelectNovelEpubDownload> {
   }
 
   bool _volumeFullySelected(_NovelDownloadVolume vol) {
-    if (vol.chapters.isEmpty) return false;
-    return vol.chapters.every((c) => selectedIds.contains(c.id));
+    final pending = vol.chapters.where((c) => !c.downloaded).toList();
+    if (pending.isEmpty) return true;
+    return pending.every((c) => selectedIds.contains(c.id));
   }
 
   bool _volumePartiallySelected(_NovelDownloadVolume vol) {
-    final n = vol.chapters.where((c) => selectedIds.contains(c.id)).length;
-    return n > 0 && n < vol.chapters.length;
+    final pending = vol.chapters.where((c) => !c.downloaded).toList();
+    if (pending.isEmpty) return false;
+    final n = pending.where((c) => selectedIds.contains(c.id)).length;
+    return n > 0 && n < pending.length;
   }
 
   void _toggleVolume(_NovelDownloadVolume vol, bool? checked) {
     setState(() {
-      if (checked == true) {
-        for (final c in vol.chapters) {
+      for (final c in vol.chapters) {
+        if (c.downloaded) continue;
+        if (checked == true) {
           selectedIds.add(c.id);
-        }
-      } else {
-        for (final c in vol.chapters) {
+        } else {
           selectedIds.remove(c.id);
         }
       }
@@ -987,8 +987,13 @@ class _SelectNovelEpubDownloadState extends State<_SelectNovelEpubDownload> {
     final map = {for (final c in _allChapters) c.id: c};
     return [
       for (final c in _allChapters)
-        if (selectedIds.contains(c.id)) map[c.id]!,
+        if (selectedIds.contains(c.id) && !c.downloaded) map[c.id]!,
     ];
+  }
+
+  /// 所有「未下载」章节，用于 Download All。
+  List<_NovelChapterPick> _allUndownloaded() {
+    return [for (final c in _allChapters) if (!c.downloaded) c];
   }
 
   @override
@@ -1006,45 +1011,79 @@ class _SelectNovelEpubDownloadState extends State<_SelectNovelEpubDownload> {
               itemCount: widget.volumes.length,
               itemBuilder: (context, vi) {
                 final vol = widget.volumes[vi];
+                final pending = vol.chapters
+                    .where((c) => !c.downloaded)
+                    .toList();
+                final volAllDownloaded =
+                    vol.chapters.isNotEmpty && pending.isEmpty;
                 final full = _volumeFullySelected(vol);
                 final partial = _volumePartiallySelected(vol);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CheckboxListTile(
-                      title: Text(
-                        vol.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        '${vol.chapters.length} ${"Chapters".tl}',
-                      ),
-                      value: full
-                          ? true
-                          : (partial ? null : false),
-                      tristate: true,
-                      onChanged: (_) {
-                        _toggleVolume(vol, !full);
-                      },
-                    ),
-                    for (final chap in vol.chapters)
-                      CheckboxListTile(
-                        contentPadding: const EdgeInsets.only(
-                          left: 36,
-                          right: 16,
+                    // 整卷都下完了才显示已下载图标；部分下载按正常复选处理
+                    if (volAllDownloaded)
+                      ListTile(
+                        title: Text(
+                          vol.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        title: Text(chap.title),
-                        value: selectedIds.contains(chap.id),
-                        onChanged: (v) {
-                          setState(() {
-                            if (v == true) {
-                              selectedIds.add(chap.id);
-                            } else {
-                              selectedIds.remove(chap.id);
-                            }
-                          });
+                        subtitle: Text(
+                          '${vol.chapters.length} ${"Chapters".tl}',
+                        ),
+                        trailing: Icon(
+                          Icons.download_done_rounded,
+                          color: context.colorScheme.secondary,
+                        ),
+                      )
+                    else
+                      CheckboxListTile(
+                        title: Text(
+                          vol.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          '${vol.chapters.length} ${"Chapters".tl}',
+                        ),
+                        value: full ? true : (partial ? null : false),
+                        tristate: true,
+                        onChanged: (_) {
+                          _toggleVolume(vol, !full);
                         },
                       ),
+                    for (final chap in vol.chapters)
+                      if (chap.downloaded)
+                        // 已下载：与阅读页一致，右侧显示 download_done，不置灰
+                        ListTile(
+                          contentPadding: const EdgeInsets.only(
+                            left: 36,
+                            right: 16,
+                          ),
+                          title: Text(chap.title),
+                          trailing: Icon(
+                            Icons.download_done_rounded,
+                            size: 20,
+                            color: context.colorScheme.secondary,
+                          ),
+                        )
+                      else
+                        CheckboxListTile(
+                          contentPadding: const EdgeInsets.only(
+                            left: 36,
+                            right: 16,
+                          ),
+                          title: Text(chap.title),
+                          value: selectedIds.contains(chap.id),
+                          onChanged: (v) {
+                            setState(() {
+                              if (v == true) {
+                                selectedIds.add(chap.id);
+                              } else {
+                                selectedIds.remove(chap.id);
+                              }
+                            });
+                          },
+                        ),
                   ],
                 );
               },
@@ -1062,17 +1101,19 @@ class _SelectNovelEpubDownloadState extends State<_SelectNovelEpubDownload> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: TextButton(
-                    onPressed: () {
-                      widget.onConfirm(_allChapters.toList());
-                      context.pop();
-                    },
+                    onPressed: _allUndownloaded().isEmpty
+                        ? null
+                        : () {
+                            widget.onConfirm(_allUndownloaded());
+                            context.pop();
+                          },
                     child: Text("Download All".tl),
                   ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: FilledButton(
-                    onPressed: selectedIds.isEmpty
+                    onPressed: _selectedPicks().isEmpty
                         ? null
                         : () {
                             widget.onConfirm(_selectedPicks());

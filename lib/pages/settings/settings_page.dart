@@ -155,7 +155,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 width: 8,
               ),
               Tooltip(
-                message: "Back",
+                message: "Back".tl,
                 child: IconButton(
                   icon: const Icon(Icons.arrow_back),
                   onPressed: context.pop,

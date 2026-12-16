@@ -1488,7 +1488,7 @@ class _ContinuousModeState extends State<_ContinuousMode>
   Widget _buildNovelContinuous(BuildContext context) {
     final blocks = NovelPageCache.blocks;
     if (blocks.isEmpty) {
-      return const Center(child: Text('（本章无内容）'));
+      return Center(child: Text('（本章无内容）'.tl));
     }
     final mq = MediaQuery.sizeOf(context);
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
