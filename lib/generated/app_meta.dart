@@ -5,4 +5,4 @@
 const String kAppVersion = '1.5.1';
 
 /// Relay endpoint (stats + relay). Empty means the feature is disabled.
-const String kRelayBaseUrl = 'http://127.0.0.1:8080';
+const String kRelayBaseUrl = 'https://novrelay.gal.icu';

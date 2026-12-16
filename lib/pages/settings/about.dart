@@ -86,7 +86,120 @@ class _AboutSettingsState extends State<AboutSettings> {
             launchUrlString(appQqGroupUrl);
           },
         ).toSliver(),
+        _AboutSection(title: "Developers".tl, people: aboutDevelopers)
+            .toSliver(),
+        _AboutSection(title: "Credits".tl, people: aboutCredits).toSliver(),
+        const SizedBox(height: 32).toSliver(),
       ],
+    );
+  }
+}
+
+/// 开发人员 / 致谢区块：头像 + 名字 + 职责说明。
+class _AboutSection extends StatelessWidget {
+  const _AboutSection({required this.title, required this.people});
+
+  final String title;
+  final List<AboutPerson> people;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+        ),
+        for (final p in people) _AboutPersonTile(person: p),
+      ],
+    );
+  }
+}
+
+class _AboutPersonTile extends StatelessWidget {
+  const _AboutPersonTile({required this.person});
+
+  final AboutPerson person;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Image.asset(
+              person.avatar,
+              width: 48,
+              height: 48,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      person.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        person.role,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    if (person.url != null) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.open_in_new,
+                        size: 14,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  person.description,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+    );
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: tile,
+    );
+    if (person.url == null) return content;
+    return InkWell(
+      onTap: () => launchUrlString(person.url!),
+      child: content,
     );
   }
 }
